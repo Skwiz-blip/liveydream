@@ -28,6 +28,8 @@ const NAME = 'Live Y Dream';
 const PAGES = ['index.html', 'services.html', 'campagnes.html', 'blog.html', 'a-propos.html', 'carrieres.html', 'contact.html', 'mentions-legales.html', 'confidentialite.html'];
 /* Jamais mis en ligne : outils, base, documents de travail, secrets */
 const SKIP = new Set(['.git', '.github', '.dist', '.gitignore', '.vercelignore', '.vscode', '.claude', 'admin', 'database', 'dist', 'node_modules', 'ref', 'scripts', 'package.json', 'package-lock.json', 'vercel.json']);
+/* L'API PHP (api/) ne tourne que chez Afrique.host : Vercel ne sait pas exécuter PHP */
+if (process.env.VERCEL) SKIP.add('api');
 /* Noms avec espaces = documents de travail (« Textes DEV — … .html ») : jamais publiés */
 const skipFile = name => SKIP.has(name) || /\.(docx?|md)$/i.test(name) || /^\.env/.test(name) || /\s/.test(name);
 
@@ -54,11 +56,11 @@ const xml = s => String(s).replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;',
 /* Lit le contenu publié une seule fois, avec la même clé publique que les visiteurs */
 async function readContent() {
   const conf = fs.readFileSync(path.join(root, 'js', 'config.js'), 'utf8');
-  const m = /window\.LYD_SUPABASE = (\{.*\});/.exec(conf);
+  const m = /window\.LYD_(?:API|SUPABASE) = (\{.*\});/.exec(conf);
   if (!m) throw new Error('js/config.js illisible : lancez d\'abord node scripts/config.js');
   const { url, key } = JSON.parse(m[1]);
   const r = await fetch(url + '/rest/v1/site_content?select=key,value&is_public=eq.true', {
-    headers: { apikey: key, Accept: 'application/json' }, signal: AbortSignal.timeout(30000)
+    headers: Object.assign({ Accept: 'application/json' }, key ? { apikey: key } : {}), signal: AbortSignal.timeout(30000)
   });
   if (!r.ok) throw new Error('la base répond ' + r.status);
   const rows = await r.json();
@@ -73,7 +75,7 @@ async function readContent() {
    - ancienne image en texte base64 dans la base : enregistrée en fichier dist/media/<id>-<empreinte>.<ext>.
    Le nom change si l'image change : les navigateurs peuvent la garder longtemps. */
 const EXT = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/gif': 'gif', 'image/avif': 'avif', 'image/svg+xml': 'svg' };
-const STORED = /^https:\/\/[^/]+\/storage\/v1\/object\/public\/media\/[^?#]+$/i;
+const STORED = /^https:\/\/[^/?#]+(\/api)?\/storage\/v1\/object\/public\/media\/[^?#]+$/i;
 function writeMedia(media) {
   const files = {};
   Object.keys(media || {}).forEach(id => {

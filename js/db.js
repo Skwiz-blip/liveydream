@@ -1,7 +1,10 @@
+/* Accès à la base : l'API PHP + MySQL de Live Y Dream (api/, chez Afrique.host) ou, avant la bascule, Supabase.
+   Les deux répondent aux mêmes adresses (/rest/v1, /auth/v1, /storage/v1) : seul js/config.js change. */
 (function () {
-  var CONF = window.LYD_SUPABASE || {};
+  var CONF = window.LYD_API || window.LYD_SUPABASE || {};
   var BASE = String(CONF.url || '').replace(/\/+$/, '');
-  var KEY = CONF.key || '';
+  var PHP = !!window.LYD_API;
+  var KEY = CONF.key || (PHP ? 'lyd' : '');
   var SESSION = 'lyd_sb_session';
   var refreshing = null;
 
@@ -112,6 +115,33 @@
     }
     return refreshing;
   }
+  /* API PHP : pas de temps réel, l'admin demande les nouveautés toutes les 20 secondes (page affichée seulement).
+     Même forme d'avis que Supabase Realtime : { type: 'INSERT', table, record }. */
+  function poll(tables, onChange) {
+    var since = {}, timer = null, closed = false, busy = false;
+    function latest(t) {
+      return call('GET', '/rest/v1/' + t + '?select=created_at&order=created_at.desc&limit=1').then(function (r) {
+        since[t] = r && r[0] ? r[0].created_at : '1970-01-01T00:00:00Z';
+      });
+    }
+    function check() {
+      if (closed || busy || document.hidden) return;
+      busy = true;
+      Promise.all(tables.map(function (t) {
+        if (!since[t]) return latest(t).catch(function () {});
+        return call('GET', '/rest/v1/' + t + '?select=*&created_at=gt.' + encodeURIComponent(since[t]) + '&order=created_at.asc&limit=50').then(function (rows) {
+          (rows || []).forEach(function (r) {
+            since[t] = r.created_at;
+            try { onChange({ type: 'INSERT', table: t, record: r, schema: 'public' }); } catch (e) { try { console.error('[LYD] Nouveautés : ' + e.message); } catch (x) {} }
+          });
+        }).catch(function () {});
+      })).then(function () { busy = false; }, function () { busy = false; });
+    }
+    check();
+    timer = setInterval(check, 20000);
+    document.addEventListener('visibilitychange', check);
+    return { close: function () { closed = true; clearInterval(timer); document.removeEventListener('visibilitychange', check); } };
+  }
   function q(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
   function back(path) { return encodeURIComponent(location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '') + (path || 'index.html')); }
 
@@ -181,6 +211,7 @@
        Les droits de lecture de la base s'appliquent : chacun ne reçoit que ce qu'il a le droit de voir.
        Se reconnecte tout seul après une coupure ; le jeton de connexion est renouvelé avant son expiration. */
     live: function (tables, onChange) {
+      if (PHP) return poll(tables, onChange);
       var ws = null, ref = 0, beat = null, renew = null, closed = false, wait = 1000, sentToken = null, topic = 'realtime:lyd-' + tables.join('-');
       function send(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
       function connect() {
