@@ -10,6 +10,9 @@
 
 SET NAMES utf8mb4;
 SET time_zone = '+00:00';
+-- Compatible MariaDB et MySQL 8 : pas de valeur par défaut sur les colonnes TEXT (l'API les remplit),
+-- pas de règle CHECK sur une colonne liée par clé étrangère.
+
 CREATE TABLE auth_users (
   id CHAR(36) NOT NULL,
   email VARCHAR(254) NOT NULL,
@@ -71,8 +74,8 @@ CREATE TABLE articles (
   wp_id BIGINT NULL,
   slug VARCHAR(200) NOT NULL,
   title VARCHAR(300) NOT NULL,
-  excerpt TEXT NOT NULL DEFAULT '',
-  content_html MEDIUMTEXT NOT NULL DEFAULT '',
+  excerpt TEXT NOT NULL,
+  content_html MEDIUMTEXT NOT NULL,
   status ENUM('draft', 'published') NOT NULL DEFAULT 'draft',
   is_featured TINYINT(1) NOT NULL DEFAULT 0,
   allow_comments TINYINT(1) NOT NULL DEFAULT 1,
@@ -80,7 +83,7 @@ CREATE TABLE articles (
   author_name VARCHAR(255) NOT NULL DEFAULT '',
   reading_minutes INT NOT NULL DEFAULT 1,
   seo_title VARCHAR(500) NOT NULL DEFAULT '',
-  seo_description TEXT NOT NULL DEFAULT '',
+  seo_description TEXT NOT NULL,
   published_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
@@ -122,8 +125,7 @@ CREATE TABLE comments (
   CONSTRAINT comments_author_user FOREIGN KEY (author_user_id) REFERENCES profiles (id) ON DELETE SET NULL,
   CONSTRAINT comments_author_name CHECK (CHAR_LENGTH(author_name) BETWEEN 1 AND 120),
   CONSTRAINT comments_email CHECK (author_email REGEXP '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$'),
-  CONSTRAINT comments_content CHECK (CHAR_LENGTH(content) BETWEEN 1 AND 5000),
-  CONSTRAINT comments_not_own_parent CHECK (parent_id IS NULL OR parent_id <> id)
+  CONSTRAINT comments_content CHECK (CHAR_LENGTH(content) BETWEEN 1 AND 5000)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE contact_messages (
@@ -134,7 +136,7 @@ CREATE TABLE contact_messages (
   whatsapp VARCHAR(40) NOT NULL,
   need VARCHAR(200) NOT NULL DEFAULT '',
   budget VARCHAR(100) NOT NULL DEFAULT '',
-  message TEXT NOT NULL DEFAULT '',
+  message TEXT NOT NULL,
   source VARCHAR(60) NOT NULL DEFAULT '',
   utm_source VARCHAR(200) NOT NULL DEFAULT '',
   utm_medium VARCHAR(200) NOT NULL DEFAULT '',
@@ -161,7 +163,7 @@ CREATE TABLE job_applications (
   email VARCHAR(254) NOT NULL,
   whatsapp VARCHAR(40) NOT NULL,
   cv_url VARCHAR(500) NULL,
-  message TEXT NOT NULL DEFAULT '',
+  message TEXT NOT NULL,
   source VARCHAR(60) NOT NULL DEFAULT '',
   utm_source VARCHAR(200) NOT NULL DEFAULT '',
   utm_medium VARCHAR(200) NOT NULL DEFAULT '',

@@ -423,6 +423,8 @@ function rest_insert(string $table, array $pairs, ?array $u): array
         check_row_cols($row, $r['cols'] ?? [], $spec, $table);
         $row = typed($spec, $row);
         if ($spec['cols'][$spec['pk']] === 'uuid' && empty($row[$spec['pk']])) $row[$spec['pk']] = uuid4();
+        // Colonnes TEXT : MySQL n'accepte pas de valeur par défaut, l'API la met
+        foreach ($spec['defaults'] ?? [] as $c => $v) if (!array_key_exists($c, $row)) $row[$c] = $v;
         if (isset($spec['before_insert'])) $row = ($spec['before_insert'])($row, $u);
         db_insert($table, $row);
         $ids[] = $row[$spec['pk']];

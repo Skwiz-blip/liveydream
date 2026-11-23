@@ -35,6 +35,7 @@ function table_specs(): array
         return [
             'pk' => 'id',
             'unique' => ['id'],
+            'defaults' => ['message' => ''],
             'cols' => array_merge($request_types, $extraTypes),
             'read' => function (?array $u) {
                 if ($u === null) return null;
@@ -95,6 +96,7 @@ function table_specs(): array
         'articles' => [
             'pk' => 'id',
             'unique' => ['id', 'slug', 'wp_id'],
+            'defaults' => ['excerpt' => '', 'content_html' => '', 'seo_description' => ''],
             'cols' => [
                 'id' => 'uuid', 'wp_id' => 'int', 'slug' => 'text', 'title' => 'text', 'excerpt' => 'text', 'content_html' => 'text', 'status' => 'text',
                 'is_featured' => 'bool', 'allow_comments' => 'bool', 'author_id' => 'uuid', 'author_name' => 'text', 'reading_minutes' => 'int',
