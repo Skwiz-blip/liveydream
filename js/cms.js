@@ -277,8 +277,11 @@
       var all = (CMS.get('metiers') || []).filter(function (m) { return m && m.id && m.h1; });
       return CMS.isPreview() ? all : CMS.published(all);
     },
+    /* Adresse courte /<page>/ seulement si la page a été fabriquée à la dernière mise en ligne (window.LYD_PAGES,
+       écrit par scripts/build.js) ; sinon metier.html?p=…, qui s'affiche tout de suite avec le contenu en ligne */
     metierUrl: function (m) {
-      return CMS.built && !CMS.isPreview() ? slugify(m.id) + '/' : 'metier.html?p=' + encodeURIComponent(m.id);
+      var s = slugify(m.id), made = window.LYD_PAGES && window.LYD_PAGES.metiers;
+      return CMS.built && !CMS.isPreview() && (!made || made.indexOf(s) > -1) ? s + '/' : 'metier.html?p=' + encodeURIComponent(m.id);
     },
     /* Page métier rattachée à un service (par son nom), ou adresse vide */
     metierFor: function (serviceTitle) {

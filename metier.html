@@ -210,6 +210,13 @@ CMS.ready(function () {
   if (desc) desc.setAttribute('content', m.seoD || cut(m.intro, 155));
   var canon = document.querySelector('link[rel="canonical"]');
   if (canon) canon.setAttribute('href', location.origin + '/' + CMS.slugify(m.id) + '/');
+  /* metier.html?p=… : page de secours en attendant la mise en ligne de /<page>/ ; Google n'indexe que l'adresse courte */
+  if (CMS.qs('p') && !document.querySelector('meta[name="robots"]')) {
+    var rb = document.createElement('meta');
+    rb.name = 'robots';
+    rb.content = 'noindex, follow';
+    document.head.appendChild(rb);
+  }
 
   $('m-k').textContent = m.k || svc.cat || 'Nos services';
   $('m-h1').textContent = m.h1;

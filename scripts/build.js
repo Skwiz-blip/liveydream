@@ -145,6 +145,7 @@ function crumbs(items) {
 const JOB_TYPES = [[/cdi|temps plein|full/i, 'FULL_TIME'], [/cdd|temporaire/i, 'TEMPORARY'], [/stage|stagiaire|alternance/i, 'INTERN'], [/freelance|prestataire|indépendant/i, 'CONTRACTOR'], [/temps partiel|mi-temps/i, 'PART_TIME']];
 
 /* ---------- Construction d'une page ---------- */
+let BUILT = { metiers: [] };
 async function render(page, content, files) {
   const problems = [];
   const vc = new VirtualConsole();
@@ -162,6 +163,7 @@ async function render(page, content, files) {
     beforeParse(w) {
       w.LYD_NO_CACHE = true; // ni copie locale, ni préchargement, ni service worker pendant la construction
       w.LYD_MEDIA = files;
+      w.LYD_PAGES = BUILT;
       w.fetch = (u) => {
         const ok = String(u).startsWith(content.url + '/rest/v1/site_content');
         const body = ok ? JSON.stringify(content.rows) : '[]';
@@ -369,6 +371,10 @@ function sitemap(pages) {
   const stored = Object.keys(files).filter(id => files[id].u).length;
   console.log('  ' + (Object.keys(files).length - stored) + ' images enregistrées dans media/, ' + stored + ' dans le stockage en ligne');
   const pages = plan(content.data), done = [], hashes = {};
+  /* Pages métiers fabriquées ici : le site ne fait un lien vers /<page>/ que si elle existe (js/cms.js, metierUrl).
+     Une page publiée depuis l'admin après cette mise en ligne passe par metier.html?p=… jusqu'à la suivante. */
+  BUILT = { metiers: pages.filter(p => p.kind === 'metier').map(p => p.out.split('/')[0]) };
+  fs.appendFileSync(path.join(out, 'js', 'config.js'), 'window.LYD_PAGES = ' + JSON.stringify(BUILT) + ';\n');
   let failed = 0;
   for (const page of pages) {
     try {
