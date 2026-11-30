@@ -148,7 +148,7 @@ CMS.ready(function () {
     return '<div class="job"><div><h3><a href="' + offerUrl(j) + '">' + e(j.t) + '</a></h3><p class="meta">' + meta(j) + '</p>' +
       (j.d ? '<p class="ex">' + e(j.d) + '</p>' : '') + '</div>' +
       '<div class="job-a"><a class="btn ob" href="' + offerUrl(j) + '">Voir l\'offre</a><a class="btn b" href="carrieres.html?poste=' + encodeURIComponent(j.t) + '#postuler">Postuler →</a></div></div>';
-  }).join('') : '<div class="job-empty"><p>Aucune offre ouverte pour le moment.</p><p class="mu" style="color:var(--mute);font-size:12px;margin-top:6px">Envoyez-nous une candidature spontanée : nous gardons votre profil.</p><a class="btn b" href="#postuler" style="margin-top:18px">Candidature spontanée</a></div>';
+  }).join('') : '<div class="job-empty"><p>Nous recrutons toute l\'année des talents en communication, création et digital.</p><p class="mu" style="color:var(--mute);font-size:12px;margin-top:6px">Envoyez-nous votre candidature spontanée : nous gardons votre profil et vous contactons dès qu\'un poste vous correspond.</p><a class="btn b" href="#postuler" style="margin-top:18px">Candidature spontanée</a></div>';
 
   $('why').innerHTML = careers.why.map(function (w, i) { return '<div class="wy"><b>0' + (i + 1) + '</b><div><h4>' + e(w[0]) + '</h4><p>' + e(w[1]) + '</p></div></div>'; }).join('');
 

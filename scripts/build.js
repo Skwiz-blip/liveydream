@@ -367,6 +367,8 @@ function sitemap(pages) {
     return;
   }
   const files = writeMedia(content.data.media);
+  /* Copie du contenu publié : le site s'en sert si la base ne répond pas (js/cms.js, loadPublished) */
+  write('content.json', JSON.stringify(content.rows.filter(r => r.key !== 'media').map(r => ({ key: r.key, value: r.value }))));
   fs.appendFileSync(path.join(out, 'js', 'config.js'), '/* Images enregistrées en fichiers par scripts/build.js */\nwindow.LYD_MEDIA = ' + JSON.stringify(files) + ';\n');
   const stored = Object.keys(files).filter(id => files[id].u).length;
   console.log('  ' + (Object.keys(files).length - stored) + ' images enregistrées dans media/, ' + stored + ' dans le stockage en ligne');

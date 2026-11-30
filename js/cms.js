@@ -468,10 +468,28 @@
       return r ? r.value : null;
     });
   };
+  function snapshot() {
+    if (!window.fetch) return Promise.reject(new Error('fetch'));
+    var stop = window.AbortController ? new AbortController() : null, timer = stop && setTimeout(function () { stop.abort(); }, 10000);
+    return fetch((CMS.built ? '/' : '') + 'content.json', { signal: stop ? stop.signal : undefined }).then(function (r) {
+      clearTimeout(timer);
+      if (!r.ok) throw new Error('copie absente');
+      return r.json();
+    }).then(function (rows) {
+      if (!Array.isArray(rows) || !rows.length) throw new Error('copie vide');
+      return rows;
+    });
+  }
   CMS.loadPublished = function () {
     if (!window.DB) return Promise.reject(new Error('Base de données indisponible.'));
     /* Admin : jusqu'à 60 s (plus de 200 Ko d'articles sur une connexion lente) ; site : 12 s, puis copie gardée dans le navigateur */
-    return DB.select('site_content', 'select=key,value&is_public=eq.true&key=neq.media', { anon: true, timeout: window.LYD_NO_CACHE ? 60000 : 12000 }).then(function (rows) {
+    var read = DB.select('site_content', 'select=key,value&is_public=eq.true&key=neq.media', { anon: true, timeout: window.LYD_NO_CACHE ? 60000 : 12000 });
+    /* Site : si la base ne répond pas, la copie écrite à la dernière mise en ligne (content.json, scripts/build.js).
+       Sans elle, la page s'afficherait vide, et Google la classerait comme page introuvable (« soft 404 »). */
+    if (!window.LYD_NO_CACHE) read = read.catch(function (e) {
+      return snapshot().then(function (rows) { CMS.fromSnapshot = true; return rows; }, function () { throw e; });
+    });
+    return read.then(function (rows) {
       var data = {};
       (rows || []).forEach(function (r) { if (r.key !== 'media') data[r.key] = r.value; });
       /* Admin : la page s'affiche sans attendre la Médiathèque, chargée ensuite. Toute mise en ligne attend
